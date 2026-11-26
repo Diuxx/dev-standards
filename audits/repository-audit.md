@@ -127,7 +127,7 @@ Utilise le fichier [repository-audit-template.html](repository-audit-template.ht
 4. Renseigne `findings` avec les clés `id`, `priority`, `category`, `location`, `title`, `evidence`, `impact`, `fix`, `effort` et `dependsOn` (tableau d'identifiants).
 5. Renseigne `checks` (objets `command` et `result`), `limits` et `securityChecksIncomplete` (booléen).
 6. Positionne `example` à `false`. Ne conserve aucune donnée fictive.
-7. Échappe tous les caractères inférieurs à l'intérieur des chaînes JSON sous la forme `\\u003C` (notamment pour empêcher la fermeture du bloc script). Ne reproduis aucune donnée sensible.
+7. Échappe chaque caractère `<` à l'intérieur des chaînes JSON sous la forme `\u003C` (notamment pour empêcher la fermeture du bloc script). Ne reproduis aucune donnée sensible.
 8. Vérifie la validité du JSON et le fonctionnement du rapport si l'environnement le permet. Indique les vérifications impossibles.
 
 Le template calcule automatiquement les scores, pondérations, statistiques et verdict. Il ne nécessite aucune dépendance externe ni serveur. Ne change pas ses règles de calcul.
