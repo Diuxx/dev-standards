@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audit de repository</title>
+<style>
+:root{color-scheme:light;--bg:#f5f7fa;--paper:#fff;--ink:#182437;--muted:#5d6a7d;--line:#dce3ea;--accent:#146c62;--red:#a42838;--amber:#8b4f05;--blue:#315d9c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:1160px;margin:auto;padding:40px 24px 64px}h1,h2,h3,p{margin:0}h1{font-size:clamp(28px,5vw,42px);letter-spacing:-1.5px;line-height:1.15}h2{font-size:20px;letter-spacing:-.4px}h3{font-size:16px}p{margin-top:8px}.muted,small{color:var(--muted)}.eyebrow{font-size:11px;font-weight:750;letter-spacing:2px;color:var(--accent);text-transform:uppercase}header{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;margin-bottom:28px}
+button,select,input{font:inherit;border:1px solid var(--line);border-radius:8px;padding:8px 12px;background:var(--paper);color:var(--ink)}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:3px solid #69b9ae;outline-offset:2px}.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:22px;margin:14px 0}.hero{display:grid;grid-template-columns:1fr 1.6fr;gap:16px}.score{font-size:64px;line-height:1.1;font-weight:770;letter-spacing:-4px;font-variant-numeric:tabular-nums}.score small{font-size:20px;letter-spacing:0}.badge{display:inline-block;border-radius:5px;padding:2px 8px;background:#e8eef5;font-size:12px;font-weight:700;white-space:nowrap}.P0,.P1{background:#fce6e8;color:var(--red)}.P2{background:#fff1d8;color:var(--amber)}.P3{background:#e8eef9;color:var(--blue)}.good{background:#dff3e9;color:#126144}.bad{background:#fce6e8;color:var(--red)}.warning{background:#fff1d8;color:var(--amber)}.bar{height:9px;border-radius:6px;background:#e7edf1;overflow:hidden;margin:7px 0 14px}.bar span{display:block;height:100%;background:var(--accent);border-radius:6px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.counts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:17px}.count{border:1px solid var(--line);padding:12px;border-radius:8px}.count strong{display:block;font-size:24px;line-height:1.2}.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.grid .panel{margin:0}section{margin-top:24px}.section-title{margin-bottom:8px}.filter{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}input{flex:1;min-width:150px}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-size:12px;white-space:nowrap}td,th{padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:0}.scroll{overflow:auto}code{font-size:12px;overflow-wrap:anywhere;background:#f0f3f6;padding:2px 4px;border-radius:4px}.list{padding-left:20px;margin:10px 0 0}.list li{margin:6px 0}.finding{border:1px solid var(--line);padding:15px;border-radius:10px;margin:10px 0}.finding h3{margin:6px 0}.finding p{font-size:14px}.empty{padding:16px;color:var(--muted)}footer{color:var(--muted);font-size:12px;margin-top:24px}.notice{border-left:3px solid var(--amber);padding-left:12px;margin:14px 0;color:var(--muted)}.criterion-score{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:700px){main{padding:22px 14px}.hero,.grid{grid-template-columns:1fr;gap:10px}header{flex-wrap:wrap}.panel{padding:16px}.count{padding:9px}.score{font-size:52px}}
+@media print{body{background:white;color:#000}main{padding:0;max-width:none}button,.filter{display:none}.panel,.finding{break-inside:avoid;box-shadow:none}header{margin-bottom:12px}.hero,.grid{grid-template-columns:1fr 1fr}.scroll{overflow:visible}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<main>
+<header><div><div class="eyebrow">Quality gate · Audit logiciel</div><h1 id="repo"></h1><p class="muted" id="meta"></p></div><button id="print">Imprimer / PDF</button></header>
+<p id="example" class="notice" hidden>Rapport fictif — remplacez les données de démonstration par les résultats réels de l'audit.</p>
+<div class="hero">
+<div class="panel"><div class="eyebrow">Score global</div><div class="score"><span id="score"></span><small> / 100</small></div><span id="verdict" class="badge"></span><p id="coverage" class="muted"></p><div class="counts" id="counts"></div></div>
+<div class="panel"><h2>Répartition des scores</h2><div id="scores"></div></div>
+</div>
+<section><h2 class="section-title">01 · Vue d'ensemble</h2><div class="grid"><div class="panel"><h3>Projet</h3><p id="summary"></p><p id="architecture" class="muted"></p></div><div class="panel"><h3>Points forts</h3><ul class="list" id="strengths"></ul></div></div></section>
+<section class="panel"><div class="row"><h2>02 · Problèmes identifiés</h2><span class="muted" id="result-count" aria-live="polite"></span></div><div class="filter"><select id="priority" aria-label="Filtrer par priorité"><option value="">Toutes les priorités</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><input type="search" id="search" aria-label="Rechercher un problème" placeholder="Rechercher un ID, fichier, problème..."></div><div id="findings"></div></section>
+<section class="panel"><h2>03 · Plan d'action priorisé</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Priorité</th><th>Action</th><th>Effort</th><th>Dépendances</th></tr></thead><tbody id="actions"></tbody></table></div></section>
+<section class="panel"><h2>04 · Détail de la notation</h2><p class="muted">Les points non applicables sont redistribués dans leur catégorie. Les critères non vérifiés restent à zéro, et la note est provisoire.</p><div class="scroll"><table><thead><tr><th>Critère</th><th>État</th><th>Points bruts</th><th>Justification / preuve</th></tr></thead><tbody id="criteria"></tbody></table></div></section>
+<section class="panel"><h2>05 · Vérifications et limites</h2><div class="scroll"><table><thead><tr><th>Commande / contrôle</th><th>Résultat</th></tr></thead><tbody id="checks"></tbody></table></div><ul class="list" id="limits"></ul></section>
+<section class="panel"><h2>06 · Verdict de publication</h2><p id="decision"></p><h3 style="margin-top:16px">Trois actions prioritaires</h3><ol class="list" id="next"></ol></section>
+<footer>Audit ponctuel · Ne constitue pas une certification de sécurité.</footer>
+</main>
+<script type="application/json" id="audit-data">
+{
+  "example": true,
+  "repository": "example-repository",
+  "date": "AAAA-MM-JJ",
+  "revision": "commit à auditer",
+  "stack": "TypeScript · Node.js",
+  "summary": "Exemple fictif d'une API de gestion de données.",
+  "architecture": "API REST · Services · Accès aux données — prototype",
+  "strengths": ["README structuré", "Séparation claire entre services et contrôleurs", "Dépendances verrouillées"],
+  "ratings": {
+    "SEC-SECRET": [1, "Exemple : aucun secret détecté dans les fichiers et l'historique."],
+    "SEC-DEPS": [0.75, "Exemple : dépendance à mettre à jour."],
+    "SEC-INPUT": [0.5, "Exemple : validation manquante sur une route."],
+    "SEC-AUTH": [1, "Exemple : contrôles d'accès présents."],
+    "SEC-CONFIG": [0.75, "Exemple : configuration CORS à restreindre."],
+    "SEC-LOG": [1, "Exemple : pas de données sensibles dans les logs examinés."],
+    "SEC-GIT": [1, "Exemple : exclusions appropriées."],
+    "QUAL-ARCH": [1, "Exemple : responsabilités cohérentes."],
+    "QUAL-READ": [1, "Exemple : nommage explicite."],
+    "QUAL-ERR": [0.75, "Exemple : un cas limite à traiter."],
+    "QUAL-CPLX": [1, "Exemple : services simples."],
+    "QUAL-DEAD": [0.75, "Exemple : fonction inutilisée."],
+    "QUAL-CONV": [1, "Exemple : conventions homogènes."],
+    "QUAL-PRINC": [1, "Exemple : pas d'abstraction inutile."],
+    "DOC-README": [1, "Exemple : objectifs documentés."],
+    "DOC-SETUP": [0.5, "Exemple : variables d'environnement non documentées."],
+    "DOC-TREE": [1, "Exemple : structure cohérente."],
+    "DOC-CLEAN": [1, "Exemple : absence d'artefacts inutiles."],
+    "DOC-ENV": [0.5, "Exemple : fichier d'environnement incomplet."],
+    "DOC-LICENSE": ["na", "Exemple : dépôt privé."],
+    "REL-TEST": [0.5, "Exemple : cas d'erreur non couverts."],
+    "REL-BUILD": [1, "Exemple : build réussi."],
+    "REL-LOCK": [1, "Exemple : lockfile présent."],
+    "REL-SCRIPTS": [1, "Exemple : scripts simples."],
+    "REL-CI": ["nv", "Exemple : pipeline inaccessible."]
+  },
+  "findings": [
+    {"id":"SEC-001","priority":"P1","category":"Sécurité","location":"src/routes/users.ts:42","title":"Validation des entrées incomplète","evidence":"Exemple : le format de l'identifiant n'est pas contrôlé.","impact":"Requêtes invalides et erreurs non maîtrisées.","fix":"Valider l'identifiant avant d'appeler le service et tester les entrées invalides.","effort":"Faible","dependsOn":[]},
+    {"id":"DOC-001","priority":"P2","category":"Présentabilité","location":"README.md:35","title":"Configuration non documentée","evidence":"Exemple : les variables requises ne sont pas listées.","impact":"Installation difficile pour un nouveau contributeur.","fix":"Documenter les variables et compléter .env.example sans secrets.","effort":"Faible","dependsOn":[]},
+    {"id":"REL-001","priority":"P2","category":"Fiabilité","location":"tests/","title":"Cas d'erreur non couverts","evidence":"Exemple : aucun test de requête invalide.","impact":"Régressions possibles.","fix":"Ajouter des tests de validation et de gestion des erreurs.","effort":"Moyen","dependsOn":["SEC-001"]}
+  ],
+  "checks":[{"command":"npm run build","result":"Exemple : réussi (non exécuté ici)"},{"command":"npm test","result":"Exemple : réussi (non exécuté ici)"}],
+  "limits":["Démonstration : aucun contrôle réel n'a été exécuté.","Pipeline non vérifié."],
+  "securityChecksIncomplete": false
+}
+</script>
+<script>
+"use strict";
+// Grille fixe issue du prompt. Modifiez uniquement le JSON audit-data pour un nouvel audit.
+const rubric = [
+  {name:"Sécurité",max:35,criteria:[["SEC-SECRET",8,"Secrets et historique Git"],["SEC-DEPS",7,"Dépendances"],["SEC-INPUT",6,"Validation et injections"],["SEC-AUTH",5,"Authentification et autorisations"],["SEC-CONFIG",4,"Configurations et CORS"],["SEC-LOG",3,"Logs et erreurs"],["SEC-GIT",2,".gitignore"]]},
+  {name:"Qualité et maintenabilité",max:30,criteria:[["QUAL-ARCH",6,"Architecture"],["QUAL-READ",5,"Lisibilité"],["QUAL-ERR",5,"Erreurs et cas limites"],["QUAL-CPLX",4,"Simplicité"],["QUAL-DEAD",4,"Code mort et duplications"],["QUAL-CONV",3,"Conventions"],["QUAL-PRINC",3,"Principes de conception"]]},
+  {name:"Présentabilité",max:20,criteria:[["DOC-README",5,"README"],["DOC-SETUP",5,"Installation et lancement"],["DOC-TREE",3,"Arborescence"],["DOC-CLEAN",3,"Propreté du dépôt"],["DOC-ENV",2,"Configuration d'exemple"],["DOC-LICENSE",2,"Licence"]]},
+  {name:"Fiabilité et industrialisation",max:15,criteria:[["REL-TEST",5,"Tests"],["REL-BUILD",4,"Compilation et exécution"],["REL-LOCK",3,"Reproductibilité"],["REL-SCRIPTS",2,"Scripts"],["REL-CI",1,"CI/CD et conteneurs"]]}
+];
+const audit = JSON.parse(document.getElementById("audit-data").textContent);
+const $ = id => document.getElementById(id);
+const format = n => new Intl.NumberFormat("fr-FR",{maximumFractionDigits:2}).format(n);
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function addList(id, items) { for (const item of items) $(id).append(element("li",item)); }
+function addRow(id, values) {
+  const row = element("tr");
+  for (const value of values) row.append(element("td",value));
+  $(id).append(row);
+}
+function getRating(id) {
+  const entry = audit.ratings[id];
+  if (!Array.isArray(entry) || ![0,0.25,0.5,0.75,1,"na","nv"].includes(entry[0])) return ["nv","Critère absent ou valeur invalide."];
+  return entry;
+}
+function calculateCategory(category) {
+  let available=0, earned=0, verified=0;
+  for (const [id,points] of category.criteria) {
+    const [rating] = getRating(id);
+    if (rating === "na") continue;
+    available += points;
+    if (typeof rating === "number") {earned += points * rating; verified += points;}
+  }
+  return {...category,available,earned,verified,score:available ? earned/available*category.max : null};
+}
+const categories = rubric.map(calculateCategory);
+const scoredCategories = categories.filter(c => c.score !== null);
+const applicableWeight = scoredCategories.reduce((sum,c)=>sum+c.max,0);
+const score = applicableWeight ? scoredCategories.reduce((sum,c)=>sum+c.score,0)/applicableWeight*100 : null;
+const missing = categories.some(c=>c.verified<c.available);
+const findings = [...audit.findings].sort((a,b)=>a.priority.localeCompare(b.priority));
+const counts = Object.fromEntries(["P0","P1","P2","P3"].map(p=>[p,findings.filter(f=>f.priority===p).length]));
+const verifiedWeight = categories.reduce((sum,c)=>sum+(c.available?c.verified/c.available*c.max:0),0);
+const coverage = applicableWeight ? verifiedWeight/applicableWeight*100 : null;
+const securityIncomplete = audit.securityChecksIncomplete || categories[0].verified < categories[0].available;
+function getVerdict() {
+  if (counts.P0) return ["Non publiable en l'état","bad","Un problème P0 est bloquant, indépendamment du score."];
+  if (score === null) return ["Non évalué","warning","Aucun critère applicable."];
+  if (counts.P1) return ["Corrections importantes nécessaires","bad","Au moins un problème P1 doit être corrigé avant publication."];
+  if (securityIncomplete) return ["Verdict provisoire","warning","Des vérifications de sécurité essentielles restent à effectuer."];
+  if (missing) return ["Verdict provisoire","warning","Des critères restent à vérifier avant de finaliser l'audit."];
+  if (score >= 90) return ["Excellent","good","Aucun problème bloquant identifié dans le périmètre vérifié."];
+  if (score >= 80) return ["Prêt à être publié","good","Aucun problème bloquant identifié dans le périmètre vérifié."];
+  if (score >= 65) return ["Corrections mineures nécessaires","warning","Traiter les améliorations identifiées."];
+  if (score >= 50) return ["Corrections importantes nécessaires","bad","Corriger les écarts importants avant publication."];
+  return ["Non publiable en l'état","bad","Le score ne satisfait pas le seuil minimal."];
+}
+const [verdict,tone,reason] = getVerdict();
+$("repo").textContent=audit.repository;
+$("meta").textContent=[audit.date,audit.revision,audit.stack].filter(Boolean).join(" · ");
+$("example").hidden=!audit.example;
+$("score").textContent=score===null?"—":format(score);
+$("verdict").textContent=verdict;
+$("verdict").classList.add(tone);
+$("coverage").textContent=coverage===null?"Couverture non applicable":`Couverture pondérée : ${format(coverage)} %${missing||securityIncomplete?" · note provisoire":""}`;
+for (const [priority,count] of Object.entries(counts)) {
+  const card=element("div",undefined,"count");
+  card.append(element("span",priority,"badge "+priority),element("strong",count));
+  $("counts").append(card);
+}
+for (const c of categories) {
+  const row=element("div",undefined,"row");
+  row.append(element("span",c.name),element("strong",c.score===null?"N/A":format(c.score)+" / "+c.max));
+  const bar=element("div",undefined,"bar");
+  const fill=element("span"); fill.style.width=(c.score===null?0:c.score/c.max*100)+"%";bar.append(fill);
+  $("scores").append(row,bar);
+  addRow("criteria",[c.name,"",c.score===null?"N/A":format(c.score)+" / "+c.max,"Score de catégorie après redistribution"]);
+  for (const [id,points,label] of c.criteria) {
+    const [rating,evidence]=getRating(id);
+    const status=rating==="na"?"Non applicable":rating==="nv"?"Non vérifié":format(rating*100)+" %";
+    addRow("criteria",[label+" ("+id+")",status,rating==="na"?"—":format(typeof rating==="number"?rating*points:0)+" / "+points,evidence]);
+  }
+}
+$("summary").textContent=audit.summary;
+$("architecture").textContent=audit.architecture;
+addList("strengths",audit.strengths);
+function renderFindings(){
+  const priority=$("priority").value;
+  const query=$("search").value.trim().toLowerCase();
+  const filtered=findings.filter(f=>(!priority||f.priority===priority)&&(!query||[f.id,f.title,f.location,f.evidence,f.category].join(" ").toLowerCase().includes(query)));
+  $("findings").replaceChildren();
+  $("result-count").textContent=filtered.length+" / "+findings.length;
+  if (!filtered.length) $("findings").append(element("p","Aucun problème correspondant.","empty"));
+  for (const f of filtered) {
+    const card=element("article",undefined,"finding");
+    const head=element("div",undefined,"row");
+    head.append(element("span",f.priority,"badge "+f.priority),element("small",f.id+" · "+f.category));
+    card.append(head,element("h3",f.title),element("code",f.location),element("p","Preuve : "+f.evidence),element("p","Impact : "+f.impact),element("p","Correction : "+f.fix));
+    $("findings").append(card);
+  }
+}
+for (const f of findings) addRow("actions",[f.id,f.priority,f.fix,f.effort,f.dependsOn.join(", ")||"—"]);
+for (const c of audit.checks) addRow("checks",[c.command,c.result]);
+addList("limits",audit.limits);
+$("decision").textContent=verdict+" — "+reason+(audit.example?" (simulation uniquement)":"");
+addList("next",findings.length?findings.slice(0,3).map(f=>f.id+" — "+f.fix):["Terminer les vérifications restantes, le cas échéant."]);
+$("priority").addEventListener("change",renderFindings);
+$("search").addEventListener("input",renderFindings);
+$("print").addEventListener("click",()=>window.print());
+window.addEventListener("beforeprint",()=>{ $("priority").value=""; $("search").value=""; renderFindings(); });
+renderFindings();
+</script>
+</body>
+</html>
