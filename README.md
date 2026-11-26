@@ -30,6 +30,16 @@ Le template ne nécessite ni serveur, ni installation de dépendances. Il calcul
 
 Les données de démonstration sont fictives. Le rapport réel peut révéler des faiblesses : ne pas le publier ou le committer sans vérification et autorisation.
 
+## Prompts spécialisés
+
+| Prompt | Objectif |
+|---|---|
+| [Code review](prompts/code-review.md) | Relire une modification ou une pull request, identifier les défauts et les risques avant intégration. |
+| [Refactoring](prompts/refactoring.md) | Simplifier le code sans modifier son comportement observable. |
+| [Documentation](prompts/documentation.md) | Créer ou maintenir une documentation fidèle au projet et exploitable par un contributeur. |
+
+Ces prompts sont indépendants et réutilisables. Fournir le prompt choisi à l'agent avec le périmètre de travail ; respecter les étapes de validation prévues.
+
 ## Principes
 
 - Sécurité par défaut et protection des secrets.
